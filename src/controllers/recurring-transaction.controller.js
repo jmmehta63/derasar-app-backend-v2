@@ -1,4 +1,5 @@
 const RecurringTransaction = require('../models/RecurringTransaction.model');
+const gujaratiCalendar = require('../services/gujarati-calendar.service');
 
 const transactionFields = [
   'memberType',
@@ -32,12 +33,21 @@ exports.createRecurringTransaction = async (req, res) => {
     transactionTemplate.status = 'Pending';
     transactionTemplate.paymentMode = '';
 
-    const schedule = await RecurringTransaction.create({
+    const scheduleData = {
       frequency: req.recurringFrequency,
       transactionTemplate,
       nextRunAt: startDate,
       dayOfMonth: startDate.getUTCDate()
-    });
+    };
+    if (req.recurringFrequency === 'gujarati') {
+      scheduleData.gujaratiDate = req.recurringGujaratiDate;
+      scheduleData.nextRunAt = gujaratiCalendar.getFirstOccurrence(
+        startDate,
+        req.recurringGujaratiDate
+      );
+    }
+
+    const schedule = await RecurringTransaction.create(scheduleData);
 
     res.status(201).json(schedule);
   } catch (error) {

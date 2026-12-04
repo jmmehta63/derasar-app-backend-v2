@@ -3,6 +3,7 @@ const RecurringTransaction = require('../models/RecurringTransaction.model');
 const Transaction = require('../models/Transaction.model');
 const transactionController = require('../controllers/transaction.controller');
 const recurringReceiptService = require('./recurring-receipt.service');
+const gujaratiCalendar = require('./gujarati-calendar.service');
 
 const addMonth = (date, months, dayOfMonth) => {
   const next = new Date(date);
@@ -27,10 +28,15 @@ const getNextRunAt = (date, frequency, dayOfMonth) => {
       return addMonth(next, 1, dayOfMonth || next.getUTCDate());
     case 'yearly':
       return addMonth(next, 12, dayOfMonth || next.getUTCDate());
+    case 'gujarati':
+      throw new Error('Gujarati recurrence requires its selected masa, paksha, and tithi.');
     default:
       throw new Error(`Unsupported recurring transaction frequency: ${frequency}`);
   }
 };
+
+const getNextGujaratiRunAt = (date, gujaratiDate) =>
+  gujaratiCalendar.getNextOccurrence(date, gujaratiDate);
 
 let processing = false;
 
@@ -128,11 +134,15 @@ const processDueTransactions = async () => {
           }
         }
 
-        const nextRunAt = getNextRunAt(
-          occurrenceDate,
-          schedule.frequency,
-          schedule.dayOfMonth
-        );
+        let nextRunAt;
+        try {
+          nextRunAt = schedule.frequency === 'gujarati'
+            ? getNextGujaratiRunAt(occurrenceDate, schedule.gujaratiDate)
+            : getNextRunAt(occurrenceDate, schedule.frequency, schedule.dayOfMonth);
+        } catch (error) {
+          console.error(`Unable to calculate the next run for recurring schedule ${schedule._id}.`, error);
+          break;
+        }
         const update = await RecurringTransaction.updateOne(
           { _id: schedule._id, nextRunAt: occurrenceDate },
           { $set: { nextRunAt } }

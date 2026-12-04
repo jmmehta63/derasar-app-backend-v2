@@ -113,8 +113,9 @@ watermark and sends it to the member's WhatsApp number. Configure `WHATSAPP_SEND
 `WHATSAPP_AUTH_TOKEN` in the backend environment.
 
 On Linux, install the Puppeteer browser after installing Node dependencies with
-`npx puppeteer browsers install chrome`. Install Gujarati fonts (for example, `fonts-noto-core`
-on Debian/Ubuntu) so the invoice renders correctly.
+`npx puppeteer browsers install chrome`. The backend includes `yauzl` for extracting Chrome, so a
+system `unzip` package is not required. Install Gujarati fonts (for example, `fonts-noto-core` on
+Debian/Ubuntu) so the invoice renders correctly.
 
 ### Users
 - `GET /api/users` - Get all users

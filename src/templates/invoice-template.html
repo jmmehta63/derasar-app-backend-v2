@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="gu">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice: {{INVOICE_NUMBER}}</title>
+    <style>
+        @page {
+            margin: 0;
+        }
+
+        @media print {
+            body {
+                margin: 0;
+                padding: 20px;
+            }
+
+            .invoice-container {
+                box-shadow: none;
+            }
+        }
+
+        @font-face {
+            font-family: 'EKLG';
+            src: url('assets/fonts/eklg.woff2') format('woff2'),
+                url('assets/fonts/eklg.woff') format('woff'),
+                url('assets/fonts/eklg.ttf') format('truetype');
+            font-weight: 700;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        body {
+            font-family: sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        /* If a non-bold variant becomes available, add a second @font-face with font-weight:400 */
+        .invoice-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 30px;
+            position: relative;
+        }
+
+        .watermark {
+            font-family: sans-serif;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-45deg);
+            font-size: 120px;
+            font-weight: bold;
+            color: rgba(47, 48, 47, 0.10);
+            z-index: 100000;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        .content {
+            position: relative;
+            z-index: 2;
+        }
+
+        .header {
+            text-align: center;
+            border-bottom: 2px solid #000;
+            padding-bottom: 30px;
+            position: relative;
+        }
+
+        .header h1 {
+            color: #000;
+            margin: 10px 0;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .header p {
+            font-size: 13px;
+        }
+
+        .logo {
+            width: auto;
+            height: 60px;
+            margin: 0 40px;
+            position: absolute;
+            left: 0;
+            top: 50px;
+        }
+
+        .logo-right {
+            width: auto;
+            height: 60px;
+            margin: 0 40px;
+            position: absolute;
+            right: 0;
+            top: 50px;
+        }
+
+        .trust-reg {
+            position: absolute;
+            left: 0;
+            top: 5px;
+            font-size: 13px;
+        }
+
+        .invoice-details {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            margin-top: 10px;
+        }
+
+        .details-section {
+            width: 48%;
+        }
+
+        .details-section:last-child {
+            text-align: right;
+        }
+
+        .details-section h3 {
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .details-section p {
+            font-size: 13px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            border: 1px solid #666;
+            margin: 0;
+            font-size: 13px;
+        }
+
+        th,
+        td {
+            border: 1px solid #666 !important;
+            box-sizing: border-box;
+            padding: 12px;
+            text-align: left;
+            font-size: 13px;
+        }
+
+        th {
+            background-color: #fff;
+            color: #000;
+            font-weight: bold;
+            border: 1px solid #666;
+        }
+
+        .total-section {
+            text-align: right;
+            margin-top: 20px;
+        }
+
+        .total-section p {
+            font-size: 13px;
+        }
+
+        .total {
+            font-size: 13px;
+            font-weight: bold;
+            color: #000;
+        }
+
+        .footer {
+            margin-top: 0;
+            text-align: left;
+            font-size: 13px;
+            color: #000;
+            margin-top: 20px;
+        }
+
+        .footer p {
+            font-size: 13px;
+        }
+
+        .center {
+            text-align: center;
+        }
+
+        .qrcode-container {
+            text-align: center;
+            margin: 15px 0;
+        }
+
+        .qrcode-img {
+            width: 200px;
+            height: 200px;
+            object-fit: contain;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            width: 100%;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 10px;
+            }
+
+            .invoice-container {
+                padding: 15px;
+                box-shadow: none;
+            }
+
+            .header {
+                padding-bottom: 10px;
+            }
+
+            .trust-reg {
+                position: static;
+                margin-bottom: 4px;
+            }
+
+            .logo {
+                position: static;
+                display: block;
+                height: 50px;
+                margin: 0 auto 8px;
+            }
+
+            .logo-right {
+                display: none;
+            }
+
+            .header h1 {
+                font-size: 16px;
+            }
+
+            .header p {
+                font-size: 13px;
+            }
+
+            .invoice-details {
+                flex-direction: column;
+            }
+
+            .details-section {
+                width: 100%;
+                text-align: left !important;
+            }
+
+            .details-section:last-child {
+                text-align: left;
+            }
+
+            table {
+                font-size: 12px;
+            }
+
+            th,
+            td {
+                padding: 8px;
+                font-size: 12px;
+            }
+
+            .footer {
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="invoice-container">
+        <div class="watermark">{{WATER_MARK}}</div>
+        <div class="content">
+            <div class="header">
+                <div class="trust-reg">ટ્રસ્ટ રજી. નં. ૧૦૩૫A</div>
+                <p style="margin: 5px 0;">।। શ્રી વાસુપૂજ્ય સ્વામી નમઃ ।।</p>
+                <img src="assets/icon.webp" alt="Derasar Logo" class="logo">
+                <img src="assets/icon.webp" alt="Derasar Logo" class="logo-right">
+                <h1 style="margin-top: 20px;">શ્રી વાસુપૂજ્ય જૈન દેરાસર તથા ઉપાશ્રય, માંડવી</h1>
+                <p>શ્રી માંડવી જૈન શ્વેતાંબર મૂર્તિ પૂજક સંઘ, માંડવી, તા. માંડવી, જિ. સુરત - ૩૯૪૧૬૦</p>
+                <!-- Removed empty paragraph with inline font-size to maintain uniform sizing -->
+            </div>
+
+            <div class="invoice-details">
+                <div class="details-section">
+                    <p><strong>નામ: </strong>{{MEMBER_NAME}}</p>
+                    <p><strong>સરનામું: </strong>{{ADDRESS}}</p>
+                    <p><strong>મોબાઇલ: </strong>{{PHONE}}</p>
+                </div>
+                <div class="details-section">
+                    <p><strong>બિલ નંબર: </strong>{{INVOICE_NUMBER}}</p>
+                    <p><strong>તારીખ: </strong>{{INVOICE_DATE}}</p>
+                    {{PAID_DATE}}
+                </div>
+            </div>
+
+            <div class="table-wrapper">
+                {{TABLE}}
+            </div>
+            </br>
+            <div class="footer">
+                {{OTHER_INFO}}
+                {{NOTES}}
+                <p>આ પેમેન્ટની રસીદ ઓટો-જનરેટ છે. કોઈ પણ ભૂલ કે ચૂક માટે કૃપા કરીને તરત જ ટ્રસ્ટીશ્રીનો સંપર્ક કરશો.</p>
+                <div class="qrcode-container">
+                    <img src="assets/pdf/qrcode.jpg" alt="Payment QR Code" class="qrcode-img">
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>

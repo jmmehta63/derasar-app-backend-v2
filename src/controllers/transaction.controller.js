@@ -38,6 +38,41 @@ const getNextTransactionNumberValue = async (date) => {
   return { prefix, nextNumber };
 };
 
+exports.createTransactionRecord = async (transactionData) => {
+  let attempts = 0;
+  const maxAttempts = 10;
+  let lastAttemptedNum = 0;
+
+  while (attempts < maxAttempts) {
+    try {
+      const prefix = getFinancialYearPrefix(transactionData.transactionDate);
+      const lastTransaction = await getLatestTransaction(prefix);
+      let nextNum = 1;
+      if (lastTransaction && lastTransaction.transactionNumber) {
+        const match = lastTransaction.transactionNumber.match(new RegExp(`${prefix}-(\\d+)`));
+        if (match) nextNum = parseInt(match[1], 10) + 1;
+      }
+
+      nextNum = Math.max(nextNum, lastAttemptedNum + 1);
+      lastAttemptedNum = nextNum;
+      transactionData.transactionNumber = `${prefix}-${String(nextNum).padStart(3, '0')}`;
+
+      const transaction = new Transaction(transactionData);
+      await transaction.save();
+      return transaction;
+    } catch (error) {
+      if (error.code === 11000 && (!error.keyPattern || error.keyPattern.transactionNumber)) {
+        attempts++;
+        if (attempts >= maxAttempts) {
+          throw new Error('Unable to generate unique transaction number. Please try again.');
+        }
+        continue;
+      }
+      throw error;
+    }
+  }
+};
+
 // Get all transactions
 exports.getAllTransactions = async (req, res) => {
   try {
@@ -103,12 +138,9 @@ exports.getTransactionById = async (req, res) => {
 // Create new transaction
 exports.createTransaction = async (req, res) => {
   try {
-    // Auto-generate transaction number if not provided or handle duplicates
     let transactionData = { ...req.body };
 
-    // Clean up data based on memberType
     if (transactionData.memberType === 'non-member') {
-      // Remove member-specific fields for non-member transactions
       if (transactionData.memberId === '' || !transactionData.memberId) {
         delete transactionData.memberId;
       }
@@ -121,50 +153,8 @@ exports.createTransaction = async (req, res) => {
       delete transactionData.nonMemberPhone;
     }
 
-    let attempts = 0;
-    const maxAttempts = 10;
-    let lastAttemptedNum = 0;
-
-    while (attempts < maxAttempts) {
-      try {
-        // Get the next transaction number based on financial year
-        const prefix = getFinancialYearPrefix(transactionData.transactionDate);
-
-        const lastTransaction = await getLatestTransaction(prefix);
-
-        let nextNum = 1;
-        if (lastTransaction && lastTransaction.transactionNumber) {
-          const match = lastTransaction.transactionNumber.match(new RegExp(`${prefix}-(\\d+)`));
-          if (match) {
-            nextNum = parseInt(match[1], 10) + 1;
-          }
-        }
-
-        // Ensure each retry advances to avoid repeating an attempted number
-        nextNum = Math.max(nextNum, lastAttemptedNum + 1);
-        lastAttemptedNum = nextNum;
-
-        const nextNumber = `${prefix}-${String(nextNum).padStart(3, '0')}`;
-
-        transactionData.transactionNumber = nextNumber;
-        const transaction = new Transaction(transactionData);
-        await transaction.save();
-
-        return res.status(201).json(transaction);
-      } catch (error) {
-        if (error.code === 11000) {
-          // If duplicate key error is on transactionNumber, retry with next number
-          if (!error.keyPattern || error.keyPattern.transactionNumber) {
-            attempts++;
-            if (attempts >= maxAttempts) {
-              return res.status(400).json({ error: 'Unable to generate unique transaction number. Please try again.' });
-            }
-            continue;
-          }
-        }
-        throw error;
-      }
-    }
+    const transaction = await exports.createTransactionRecord(transactionData);
+    return res.status(201).json(transaction);
   } catch (error) {
     res.status(400).json({ error: error.message });
   }

@@ -5,6 +5,7 @@ const morgan = require('morgan');
 require('dotenv').config();
 
 const app = express();
+const { startRecurringTransactionScheduler } = require('./services/recurring-transaction.scheduler');
 
 // Middleware
 app.use(cors());
@@ -14,13 +15,17 @@ app.use(morgan('dev'));
 
 // Database Connection
 mongoose.connect(process.env.MONGODB_URI)
-.then(() => console.log('✓ MongoDB Connected Successfully', process.env.MONGODB_URI))
+.then(() => {
+  console.log('✓ MongoDB Connected Successfully', process.env.MONGODB_URI);
+  startRecurringTransactionScheduler();
+})
 .catch(err => console.error('✗ MongoDB Connection Error:', err));
 
 // Import Routes
 const authRoutes = require('./routes/auth.routes');
 const memberRoutes = require('./routes/member.routes');
 const transactionRoutes = require('./routes/transaction.routes');
+const recurringTransactionRoutes = require('./routes/recurring-transaction.routes');
 const userRoutes = require('./routes/user.routes');
 const settingsRoutes = require('./routes/settings.routes');
 const whatsappRoutes = require('./routes/whatsapp.routes');
@@ -29,6 +34,7 @@ const whatsappRoutes = require('./routes/whatsapp.routes');
 app.use('/api/auth', authRoutes);
 app.use('/api/members', memberRoutes);
 app.use('/api/transactions', transactionRoutes);
+app.use('/api/recurring-transactions', recurringTransactionRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/settings', settingsRoutes);
 app.use('/api/whatsapp', whatsappRoutes);

@@ -102,6 +102,20 @@ The API will be available at `http://localhost:5000`
 - `GET /api/transactions/date-range/:startDate/:endDate` - Get transactions by date range
 - `GET /api/transactions/stats/summary` - Get transaction statistics
 
+### Recurring Transactions
+- `POST /api/recurring-transactions` - Schedule a daily, weekly, monthly, or yearly transaction
+
+The recurring transaction request accepts a frequency and a transaction template. The selected
+transaction date is the first run date; generated transactions are created with `Pending` status.
+A cron job checks due schedules every minute and resumes overdue schedules after a restart.
+When an occurrence is created, the backend generates the existing invoice PDF with a Pending
+watermark and sends it to the member's WhatsApp number. Configure `WHATSAPP_SENDER_ID` and
+`WHATSAPP_AUTH_TOKEN` in the backend environment.
+
+On Linux, install the Puppeteer browser after installing Node dependencies with
+`npx puppeteer browsers install chrome`. Install Gujarati fonts (for example, `fonts-noto-core`
+on Debian/Ubuntu) so the invoice renders correctly.
+
 ### Users
 - `GET /api/users` - Get all users
 - `GET /api/users/:id` - Get user by ID

@@ -110,6 +110,23 @@ const transactionSchema = new mongoose.Schema({
     default: Date.now,
     index: true
   },
+  recurringScheduleId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'recurringtransactions'
+  },
+  recurringOccurrenceDate: {
+    type: Date
+  },
+  recurringReceiptStatus: {
+    type: String,
+    enum: ['Pending', 'Sending', 'Sent']
+  },
+  recurringReceiptAttemptedAt: {
+    type: Date
+  },
+  recurringReceiptError: {
+    type: String
+  },
   status: {
     type: String,
     required: true,
@@ -159,6 +176,14 @@ const transactionSchema = new mongoose.Schema({
 transactionSchema.index({ transactionDate: -1 });
 transactionSchema.index({ status: 1, transactionDate: -1 });
 transactionSchema.index({ memberName: 'text', transactionNumber: 'text' });
+transactionSchema.index(
+  { recurringScheduleId: 1, recurringOccurrenceDate: 1 },
+  { unique: true, sparse: true }
+);
+transactionSchema.index(
+  { recurringScheduleId: 1, recurringReceiptStatus: 1, recurringReceiptAttemptedAt: 1 },
+  { sparse: true }
+);
 
 // Auto-generate transaction number if not provided
 transactionSchema.pre('save', async function (next) {

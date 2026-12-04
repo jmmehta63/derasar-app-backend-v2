@@ -1,5 +1,4 @@
-const axios = require('axios');
-const FormData = require('form-data');
+const whatsappService = require('../services/whatsapp.service');
 
 /**
  * Send WhatsApp message with optional file attachment
@@ -7,9 +6,6 @@ const FormData = require('form-data');
 exports.sendMessage = async (req, res) => {
   try {
     const { senderId, receiverId, messageText, authToken, mediaurl } = req.body;
-    const uploadFile = req.file; // Uploaded file from multer
-
-    // Validate required fields
     if (!senderId || !receiverId || !messageText || !authToken) {
       return res.status(400).json({
         success: false,
@@ -17,47 +13,23 @@ exports.sendMessage = async (req, res) => {
       });
     }
 
-    // Prepare form data for WhatsApp API
-    const formData = new FormData();
-    formData.append('senderId', senderId);
-    formData.append('receiverId', receiverId);
-    formData.append('messageText', messageText);
-    formData.append('authToken', authToken);
-
-    // Add optional fields - only if they have actual values
-    if (mediaurl && mediaurl.trim() !== '') {
-      formData.append('mediaurl', mediaurl);
-    }
-
-    if (uploadFile) {
-      formData.append('uploadFile', uploadFile.buffer, {
-        filename: uploadFile.originalname,
-        contentType: uploadFile.mimetype
-      });
-    }
-
-    // WhatsApp API endpoint
-    const whatsappApiUrl = process.env.WHATSAPP_API_URL || 'https://api.botmastersender.com/api/v1/?action=send';
-
-    // Send request to WhatsApp API
-    const response = await axios.post(whatsappApiUrl, formData, {
-      headers: {
-        ...formData.getHeaders()
-      },
-      maxContentLength: Infinity,
-      maxBodyLength: Infinity
+    const data = await whatsappService.sendWhatsAppMessage({
+      senderId,
+      receiverId,
+      messageText,
+      authToken,
+      mediaurl,
+      uploadFile: req.file
     });
 
-    // Return success response
     res.status(200).json({
       success: true,
       message: 'WhatsApp message sent successfully',
-      data: response.data
+      data
     });
-
   } catch (error) {
     console.error('Error sending WhatsApp message:', error.response?.data || error.message);
-    
+
     res.status(error.response?.status || 500).json({
       success: false,
       message: 'Failed to send WhatsApp message',

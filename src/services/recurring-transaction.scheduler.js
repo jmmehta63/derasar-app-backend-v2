@@ -163,5 +163,5 @@ const processDueTransactions = async () => {
 
 exports.startRecurringTransactionScheduler = () => {
   processDueTransactions();
-  cron.schedule('* * * * *', processDueTransactions);
+  cron.schedule('* * * * *', processDueTransactions, { timezone: 'Asia/Kolkata' });
 };

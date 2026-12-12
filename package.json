@@ -9,6 +9,7 @@
     "seed": "node src/seeders/seed.js",
     "seed:settings": "node src/seeders/seedSettings.js",
     "seed:all": "node src/seeders/seed.js && node src/seeders/seedSettings.js",
+    "migrate:member-email-index": "node src/scripts/migrate-member-email-index.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [

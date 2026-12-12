@@ -14,7 +14,17 @@ exports.login = async (req, res) => {
     }
     
     // Find user
-    const user = await User.findOne({ username: username.trim().toLowerCase() });
+    let user = await User.findOne({ username: username.trim().toLowerCase() });
+    if (!user) {
+      const usernameDigits = normalizePhone(username);
+      if (usernameDigits) {
+        const matchingUsers = await User.find({
+          role: 'Member',
+          username: { $regex: phonePatternFor(usernameDigits) }
+        }).limit(2);
+        if (matchingUsers.length === 1) user = matchingUsers[0];
+      }
+    }
     
     if (!user) {
       return res.status(401).json({ error: 'Invalid credentials' });
@@ -38,7 +48,7 @@ exports.login = async (req, res) => {
     
     let memberId;
     if (user.role === 'Member') {
-      const phoneDigits = normalizePhone(username);
+      const phoneDigits = normalizePhone(user.username);
       if (!phoneDigits) {
         return res.status(403).json({ error: 'This member account is not linked to a unique active member record.' });
       }
@@ -65,7 +75,10 @@ exports.login = async (req, res) => {
         id: String(user._id),
         username: user.username,
         role: user.role,
-        ...(memberId ? { memberId } : {})
+        ...(memberId ? {
+          memberId,
+          tokenVersion: Number.isInteger(user.tokenVersion) ? user.tokenVersion : 0
+        } : {})
       },
       jwtSecret,
       { expiresIn: '24h' }

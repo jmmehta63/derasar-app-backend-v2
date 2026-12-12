@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
 const Member = require('../models/Member.model');
+const User = require('../models/User.model');
 const { getJwtSecret } = require('../config/jwt');
 
 exports.authenticateToken = async (req, res, next) => {
@@ -41,11 +42,27 @@ exports.authenticateToken = async (req, res, next) => {
     }
 
     try {
+      const account = await User.findById(claims.id)
+        .select('role isActive mustSetPassword tokenVersion')
+        .lean();
+      if (!account || account.role !== 'Member' || !account.isActive) {
+        return res.status(401).json({ error: 'This member account is inactive.' });
+      }
+
+      const tokenVersion = Number.isInteger(claims.tokenVersion) ? claims.tokenVersion : 0;
+      const currentTokenVersion = Number.isInteger(account.tokenVersion) ? account.tokenVersion : 0;
+      if (tokenVersion !== currentTokenVersion) {
+        return res.status(401).json({ error: 'This session is no longer valid. Please sign in again.' });
+      }
+      if (account.mustSetPassword) {
+        return res.status(403).json({ error: 'Set your password using the WhatsApp setup link before accessing the portal.' });
+      }
+
       const member = await Member.findOne({
         _id: claims.memberId,
         isDeleted: { $ne: true },
         isActive: { $ne: false }
-      }).select('_id name').lean();
+      }).select('_id name phone address').lean();
 
       if (!member) {
         return res.status(403).json({ error: 'This member account is inactive or no longer linked.' });

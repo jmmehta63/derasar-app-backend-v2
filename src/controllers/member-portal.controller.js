@@ -2,6 +2,8 @@ const mongoose = require('mongoose');
 const Transaction = require('../models/Transaction.model');
 
 const transactionFields = [
+  'memberType',
+  'memberId',
   'transactionNumber',
   'transactionDate',
   'totalAmount',
@@ -9,11 +11,18 @@ const transactionFields = [
   'transactionType',
   'category',
   'subCategory',
+  'categoryItems',
+  'man',
+  'manRate',
   'paymentMode',
   'paidDate',
   'transactionReference',
   'familyMemberName',
-  'otherDetails'
+  'otherDetails',
+  'createdBy',
+  'createdAt',
+  'updatedBy',
+  'updatedAt'
 ].join(' ');
 
 const pageArguments = (req) => {
@@ -30,7 +39,7 @@ const memberTransactionQuery = (memberId) => ({
   isDeleted: { $ne: true }
 });
 
-const readTransactionPage = async (memberId, page, limit) => {
+const readTransactionPage = async (memberId, page, limit, member) => {
   const query = memberTransactionQuery(memberId);
   const [transactions, total] = await Promise.all([
     Transaction.find(query)
@@ -38,12 +47,32 @@ const readTransactionPage = async (memberId, page, limit) => {
       .skip((page - 1) * limit)
       .limit(limit)
       .select(transactionFields)
+      .populate('memberId', 'name phone address')
       .lean(),
     Transaction.countDocuments(query)
   ]);
 
+  const memberDetails = {
+    _id: String(member._id),
+    name: member.name,
+    phone: member.phone,
+    address: member.address
+  };
+  const memberTransactions = transactions.map((transaction) => {
+    const populatedMember = transaction.memberId && typeof transaction.memberId === 'object' &&
+      transaction.memberId.name
+      ? transaction.memberId
+      : {};
+
+    return {
+      ...transaction,
+      memberType: 'member',
+      memberId: { ...memberDetails, ...populatedMember }
+    };
+  });
+
   return {
-    transactions,
+    transactions: memberTransactions,
     total,
     totalPages: Math.ceil(total / limit),
     currentPage: page
@@ -75,7 +104,7 @@ exports.getDashboard = async (req, res) => {
         },
         { $project: { _id: 0 } }
       ]),
-      readTransactionPage(memberId, 1, 10)
+      readTransactionPage(memberId, 1, 10, req.member)
     ]);
 
     res.status(200).json({
@@ -100,7 +129,7 @@ exports.getTransactions = async (req, res) => {
   }
 
   try {
-    const page = await readTransactionPage(req.user.memberId, paging.page, paging.limit);
+    const page = await readTransactionPage(req.user.memberId, paging.page, paging.limit, req.member);
     res.status(200).json(page);
   } catch (error) {
     res.status(500).json({ error: error.message });

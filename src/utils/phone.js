@@ -17,8 +17,3 @@ exports.phonePatternFor = (digits) => {
   }).join('\\D*');
   return new RegExp(`^\\D*${digitPattern}\\D*$`);
 };
-
-exports.whatsAppRecipientFor = (value) => {
-  const digits = exports.normalizePhone(value);
-  return digits.length === 10 ? `91${digits}` : digits;
-};

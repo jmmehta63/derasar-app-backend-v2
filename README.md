@@ -52,6 +52,9 @@ Backend REST API for the Jain Derasar Mandvi System built with Node.js, Express,
    MONGODB_URI=mongodb://localhost:27017/jain-derasar-mandvi
    JWT_SECRET=your-secret-key-change-this-in-production
    NODE_ENV=development
+   CLIENT_APP_URL=http://localhost:4200
+   WHATSAPP_SENDER_ID=your-whatsapp-sender-id
+   WHATSAPP_AUTH_TOKEN=your-whatsapp-auth-token
    ```
 
 4. **Start MongoDB**
@@ -82,10 +85,15 @@ The API will be available at `http://localhost:5000`
 ### Authentication
 - `POST /api/auth/login` - User login
 - `POST /api/auth/register` - Admin-only user registration
+- `POST /api/auth/member-setup-link` - Admin-only creation and WhatsApp delivery of a Member password setup link (expires in 24 hours)
+- `POST /api/auth/complete-member-setup` - Set a Member password using a one-time setup token
 - `POST /api/auth/logout` - User logout
 
-Admin registration and user-management requests require `Authorization: Bearer <token>` for an Admin account. Member accounts use role `Member` and a username matching the member's phone number. Phone formatting characters are ignored when matching; login is denied unless exactly one active member record matches.
+The Admin Members page sends the WhatsApp message directly. Members set a password of at least 8 characters. Generating a new link invalidates any previous setup link; the existing password and sessions are invalidated when the new link is used.
+
+Admin registration and user-management requests require `Authorization: Bearer <token>` for an Admin account. Member accounts use role `Member`, a username matching the member's phone number, and do not require an email address. Phone formatting characters are ignored when matching; login is denied unless exactly one active member record matches. The Admin setup-link button can also reset an existing Member account's password.
 Set a strong `JWT_SECRET` in the backend environment; authentication fails closed if it is missing.
+Before deploying this Member setup flow to an existing database, run `npm run migrate:member-email-index` once. Set `CLIENT_APP_URL` to the frontend origin and configure the WhatsApp sender credentials in the backend environment. The Admin can then send a one-time setup link to the member directly from the Members page.
 
 ### Members
 - `GET /api/members` - Get all members (with filtering)

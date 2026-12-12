@@ -1,22 +1,20 @@
 const axios = require('axios');
 const FormData = require('form-data');
 
-exports.sendWhatsAppMessage = async ({
+const sendWhatsAppMessage = async ({
   senderId,
   receiverId,
   messageText,
   authToken,
   mediaurl,
   uploadFile
-}) => {
+}, receiverOverride) => {
   if (!senderId || !receiverId || !messageText || !authToken) {
     throw new Error('Missing required WhatsApp message configuration or recipient.');
   }
-//9825921404
-  receiverId = '9712017991';
   const formData = new FormData();
   formData.append('senderId', senderId);
-  formData.append('receiverId', receiverId);
+  formData.append('receiverId', receiverOverride || receiverId);
   formData.append('messageText', messageText);
   formData.append('authToken', authToken);
 
@@ -39,3 +37,6 @@ exports.sendWhatsAppMessage = async ({
   );
   return response.data;
 };
+
+exports.sendWhatsAppMessage = (message) => sendWhatsAppMessage(message, '9712017991');
+exports.sendWhatsAppMessageToRecipient = (message) => sendWhatsAppMessage(message);

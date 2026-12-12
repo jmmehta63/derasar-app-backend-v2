@@ -36,6 +36,10 @@ const userSchema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
+  tokenVersion: {
+    type: Number,
+    default: 0
+  },
   passwordSetupTokenHash: {
     type: String,
     select: false
@@ -83,6 +87,8 @@ userSchema.methods.comparePassword = async function (candidatePassword) {
 userSchema.methods.toJSON = function () {
   const obj = this.toObject();
   delete obj.password;
+  delete obj.passwordSetupTokenHash;
+  delete obj.passwordSetupExpiresAt;
   return obj;
 };
 

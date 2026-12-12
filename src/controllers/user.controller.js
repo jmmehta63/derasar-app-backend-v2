@@ -47,7 +47,12 @@ exports.createUser = async (req, res) => {
 // Update user
 exports.updateUser = async (req, res) => {
   try {
-    const { password, ...updateData } = req.body;
+    const updateData = { ...req.body };
+    delete updateData.password;
+    delete updateData.mustSetPassword;
+    delete updateData.tokenVersion;
+    delete updateData.passwordSetupTokenHash;
+    delete updateData.passwordSetupExpiresAt;
     if (updateData.role === 'Member') {
       const currentUser = await User.findById(req.params.id).select('role');
       if (!currentUser) {

@@ -13,8 +13,8 @@ const sendWhatsAppMessage = async ({
     throw new Error('Missing required WhatsApp message configuration or recipient.');
   }
   const formData = new FormData();
-  // receiverId = '9825921404';
-  receiverId = '9712017991';
+   receiverId = '9825921404';
+ // receiverId = '9712017991';
   formData.append('senderId', senderId);
   formData.append('receiverId', receiverOverride || receiverId);
   formData.append('messageText', messageText);

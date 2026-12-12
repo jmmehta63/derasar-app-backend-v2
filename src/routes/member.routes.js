@@ -6,21 +6,25 @@ const { cacheResponse, invalidateCache } = require('../middleware/responseCache'
 
 const cacheMembers = cacheResponse('members');
 const invalidateMembers = invalidateCache('members');
+const invalidateDashboardSummary = invalidateCache('dashboard-summary');
 
 // GET all members
 router.get('/', cacheMembers, memberController.getAllMembers);
+
+// GET member directory select options
+router.get('/directory-options', cacheMembers, memberController.getDirectoryOptions);
 
 // GET single member by ID
 router.get('/:id', cacheMembers, memberController.getMemberById);
 
 // POST create new member
-router.post('/', validateMember, invalidateMembers, memberController.createMember);
+router.post('/', validateMember, invalidateMembers, invalidateDashboardSummary, memberController.createMember);
 
 // PUT update member
-router.put('/:id', validateMember, invalidateMembers, memberController.updateMember);
+router.put('/:id', validateMember, invalidateMembers, invalidateDashboardSummary, memberController.updateMember);
 
 // DELETE member
-router.delete('/:id', invalidateMembers, memberController.deleteMember);
+router.delete('/:id', invalidateMembers, invalidateDashboardSummary, memberController.deleteMember);
 
 // GET members by family name
 router.get('/family/:familyName', cacheMembers, memberController.getMembersByFamily);

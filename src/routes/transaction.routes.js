@@ -5,10 +5,15 @@ const { validateTransaction, validateTransactionUpdate } = require('../validator
 const { cacheResponse, invalidateCache } = require('../middleware/responseCache');
 
 const cacheTransactions = cacheResponse('transactions');
+const cacheDashboardSummary = cacheResponse('dashboard-summary');
 const invalidateTransactions = invalidateCache('transactions');
+const invalidateDashboardSummary = invalidateCache('dashboard-summary');
 
 // GET all transactions
 router.get('/', cacheTransactions, transactionController.getAllTransactions);
+
+// GET dashboard summary
+router.get('/dashboard-summary', cacheDashboardSummary, transactionController.getDashboardSummary);
 
 // GET next transaction number
 router.get('/next-number/generate', cacheTransactions, transactionController.getNextTransactionNumber);
@@ -20,13 +25,13 @@ router.get('/non-members/unique', cacheTransactions, transactionController.getUn
 router.get('/:id', cacheTransactions, transactionController.getTransactionById);
 
 // POST create new transaction
-router.post('/', validateTransaction, invalidateTransactions, transactionController.createTransaction);
+router.post('/', validateTransaction, invalidateTransactions, invalidateDashboardSummary, transactionController.createTransaction);
 
 // PUT update transaction
-router.put('/:id', validateTransactionUpdate, invalidateTransactions, transactionController.updateTransaction);
+router.put('/:id', validateTransactionUpdate, invalidateTransactions, invalidateDashboardSummary, transactionController.updateTransaction);
 
 // DELETE transaction
-router.delete('/:id', invalidateTransactions, transactionController.deleteTransaction);
+router.delete('/:id', invalidateTransactions, invalidateDashboardSummary, transactionController.deleteTransaction);
 
 // GET transactions by member
 router.get('/member/:memberId', cacheTransactions, transactionController.getTransactionsByMember);

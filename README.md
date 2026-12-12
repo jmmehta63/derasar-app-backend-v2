@@ -112,10 +112,24 @@ When an occurrence is created, the backend generates the existing invoice PDF wi
 watermark and sends it to the member's WhatsApp number. Configure `WHATSAPP_SENDER_ID` and
 `WHATSAPP_AUTH_TOKEN` in the backend environment.
 
-On Linux, install the Puppeteer browser after installing Node dependencies with
+On Debian/Ubuntu, install Chrome's runtime libraries before starting the backend. For example:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y ca-certificates fonts-liberation libasound2 libatk-bridge2.0-0 \
+  libatk1.0-0 libc6 libcairo2 libcups2 libdbus-1-3 libexpat1 libfontconfig1 libgbm1 \
+  libgcc1 libglib2.0-0 libgtk-3-0 libnspr4 libnss3 libpango-1.0-0 libpangocairo-1.0-0 \
+  libstdc++6 libx11-6 libx11-xcb1 libxcb1 libxcomposite1 libxcursor1 libxdamage1 \
+  libxext6 libxfixes3 libxi6 libxrandr2 libxrender1 libxss1 libxtst6 lsb-release wget xdg-utils
+```
+
+Then, as the same Linux user that runs the backend, install Puppeteer's browser with
 `npx puppeteer browsers install chrome`. The backend includes `yauzl` for extracting Chrome, so a
 system `unzip` package is not required. Install Gujarati fonts (for example, `fonts-noto-core` on
-Debian/Ubuntu) so the invoice renders correctly.
+Debian/Ubuntu) so the invoice renders correctly. To find any remaining missing libraries, run
+`ldd ~/.cache/puppeteer/chrome/linux-*/chrome-linux64/chrome | grep "not found"` and install the
+corresponding Debian/Ubuntu packages. See the [Puppeteer Linux troubleshooting guide](https://pptr.dev/troubleshooting#chrome-doesnt-launch-on-linux)
+for the current dependency list.
 
 ### Users
 - `GET /api/users` - Get all users

@@ -1,4 +1,5 @@
 const Transaction = require('../models/Transaction.model');
+const Member = require('../models/Member.model');
 
 // Helper to get financial year prefix, e.g., for Date 2024-04-15 -> 'SVJDM-2425'
 const getFinancialYearPrefix = (date) => {
@@ -115,6 +116,85 @@ exports.getAllTransactions = async (req, res) => {
       total: count
     });
   } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+exports.getDashboardSummary = async (req, res) => {
+  try {
+    const ranges = ['today', 'week', 'month', 'financialYear'].reduce((result, name) => {
+      const start = new Date(req.query[`${name}Start`]);
+      const end = new Date(req.query[`${name}End`]);
+      if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || start > end) {
+        throw new Error(`The ${name} dashboard date range is invalid.`);
+      }
+      result[name] = { start, end };
+      return result;
+    }, {});
+
+    const amountForRange = ({ start, end }) => ({
+      $sum: {
+        $cond: [
+          {
+            $and: [
+              { $gte: ['$transactionDate', start] },
+              { $lte: ['$transactionDate', end] }
+            ]
+          },
+          '$totalAmount',
+          0
+        ]
+      }
+    });
+
+    const [memberCount, invoiceCount, transactionSummary, recentTransactions] = await Promise.all([
+      Member.countDocuments({ isDeleted: { $ne: true } }),
+      Transaction.countDocuments({ isDeleted: { $ne: true } }),
+      Transaction.aggregate([
+        {
+          $match: {
+            isDeleted: { $ne: true },
+            transactionDate: {
+              $gte: ranges.financialYear.start,
+              $lte: ranges.financialYear.end
+            }
+          }
+        },
+        {
+          $group: {
+            _id: null,
+            todayTransactionAmount: amountForRange(ranges.today),
+            weekTransactionAmount: amountForRange(ranges.week),
+            monthTransactionAmount: amountForRange(ranges.month),
+            financialYearTransactionAmount: amountForRange(ranges.financialYear)
+          }
+        },
+        { $project: { _id: 0 } }
+      ]),
+      Transaction.find({ isDeleted: { $ne: true } })
+        .sort({ transactionDate: -1 })
+        .limit(20)
+        .populate('memberId', 'name phone address')
+        .lean()
+    ]);
+
+    const totals = transactionSummary[0] || {
+      todayTransactionAmount: 0,
+      weekTransactionAmount: 0,
+      monthTransactionAmount: 0,
+      financialYearTransactionAmount: 0
+    };
+
+    res.status(200).json({
+      totalMemberCount: memberCount,
+      totalInvoiceCount: invoiceCount,
+      ...totals,
+      recentTransactions
+    });
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('dashboard date range is invalid')) {
+      return res.status(400).json({ error: error.message });
+    }
     res.status(500).json({ error: error.message });
   }
 };

@@ -26,8 +26,8 @@ WHATSAPP_API_URL=https://api.botmastersender.com/api/v1/?action=send
 ### Example Request
 ```javascript
 const formData = new FormData();
-formData.append('senderId', '919712017991');
-formData.append('receiverId', '919712017991');
+formData.append('senderId', '919825921404');
+formData.append('receiverId', '919825921404');
 formData.append('messageText', 'Hello from Derasar!');
 formData.append('authToken', 'your-auth-token');
 formData.append('uploadFile', pdfFile);
@@ -50,7 +50,7 @@ constructor(private whatsAppService: WhatsAppService) {}
 
 sendMessage() {
   this.whatsAppService.sendMessageWithFile({
-    senderId: '919712017991',
+    senderId: '919825921404',
     receiverId: member.phone,
     messageText: 'Your message here',
     authToken: 'your-auth-token',

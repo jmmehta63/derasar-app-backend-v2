@@ -3,11 +3,14 @@ const router = express.Router();
 const transactionController = require('../controllers/transaction.controller');
 const { validateTransaction, validateTransactionUpdate } = require('../validators/transaction.validator');
 const { cacheResponse, invalidateCache } = require('../middleware/responseCache');
+const { authenticateToken, requireRoles } = require('../middleware/auth.middleware');
 
 const cacheTransactions = cacheResponse('transactions');
 const cacheDashboardSummary = cacheResponse('dashboard-summary');
 const invalidateTransactions = invalidateCache('transactions');
 const invalidateDashboardSummary = invalidateCache('dashboard-summary');
+
+router.use(authenticateToken, requireRoles('Admin', 'Accountant', 'Viewer'));
 
 // GET all transactions
 router.get('/', cacheTransactions, transactionController.getAllTransactions);

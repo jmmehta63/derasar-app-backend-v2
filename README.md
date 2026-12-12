@@ -81,8 +81,11 @@ The API will be available at `http://localhost:5000`
 
 ### Authentication
 - `POST /api/auth/login` - User login
-- `POST /api/auth/register` - User registration
+- `POST /api/auth/register` - Admin-only user registration
 - `POST /api/auth/logout` - User logout
+
+Admin registration and user-management requests require `Authorization: Bearer <token>` for an Admin account. Member accounts use role `Member` and a username matching the member's phone number. Phone formatting characters are ignored when matching; login is denied unless exactly one active member record matches.
+Set a strong `JWT_SECRET` in the backend environment; authentication fails closed if it is missing.
 
 ### Members
 - `GET /api/members` - Get all members (with filtering)
@@ -94,6 +97,7 @@ The API will be available at `http://localhost:5000`
 
 ### Transactions
 - `GET /api/transactions` - Get all transactions (with filtering)
+- `GET /api/transactions/dashboard-summary` - Get the admin dashboard summary
 - `GET /api/transactions/:id` - Get transaction by ID
 - `POST /api/transactions` - Create new transaction
 - `PUT /api/transactions/:id` - Update transaction
@@ -101,6 +105,14 @@ The API will be available at `http://localhost:5000`
 - `GET /api/transactions/member/:memberId` - Get transactions by member
 - `GET /api/transactions/date-range/:startDate/:endDate` - Get transactions by date range
 - `GET /api/transactions/stats/summary` - Get transaction statistics
+
+### Member portal
+- `GET /api/member-portal/dashboard` - Get the signed-in member's activity summary and first transaction page
+- `GET /api/member-portal/transactions?page=1&limit=10` - Get that member's transactions
+
+Member portal requests require a Member JWT. The member ID is taken from the verified token; the API does not accept a member ID from the request. Only non-deleted transactions linked to that member are returned.
+
+All member, transaction, settings, recurring-transaction, and WhatsApp API routes require a valid non-Member JWT. User management requires an Admin JWT.
 
 ### Recurring Transactions
 - `POST /api/recurring-transactions` - Schedule a daily, weekly, monthly, or yearly transaction

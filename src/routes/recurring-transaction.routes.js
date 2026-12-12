@@ -2,8 +2,11 @@ const express = require('express');
 const { body, validationResult } = require('express-validator');
 const recurringTransactionController = require('../controllers/recurring-transaction.controller');
 const { validateTransaction } = require('../validators/transaction.validator');
+const { authenticateToken, requireRoles } = require('../middleware/auth.middleware');
 
 const router = express.Router();
+
+router.use(authenticateToken, requireRoles('Admin', 'Accountant', 'Viewer'));
 
 const prepareRecurringTransaction = (req, res, next) => {
   const { frequency, transaction, gujaratiDate } = req.body || {};

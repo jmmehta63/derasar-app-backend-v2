@@ -12,8 +12,7 @@ const userSchema = new mongoose.Schema({
   },
   email: {
     type: String,
-    required: true,
-    unique: true,
+    required: function () { return this.role !== 'Member'; },
     trim: true,
     lowercase: true
   },
@@ -23,8 +22,8 @@ const userSchema = new mongoose.Schema({
   },
   role: {
     type: String,
-    enum: ['Admin', 'Accountant', 'Viewer'],
-    default: 'user'
+    enum: ['Admin', 'Accountant', 'Viewer', 'Member'],
+    default: 'Viewer'
   },
   isActive: {
     type: Boolean,
@@ -32,6 +31,18 @@ const userSchema = new mongoose.Schema({
   },
   lastLogin: {
     type: Date
+  },
+  mustSetPassword: {
+    type: Boolean,
+    default: false
+  },
+  passwordSetupTokenHash: {
+    type: String,
+    select: false
+  },
+  passwordSetupExpiresAt: {
+    type: Date,
+    select: false
   },
   createdBy: {
     type: String,
@@ -44,6 +55,11 @@ const userSchema = new mongoose.Schema({
 }, {
   timestamps: true
 });
+
+userSchema.index(
+  { email: 1 },
+  { unique: true, partialFilterExpression: { email: { $type: 'string' } } }
+);
 
 // Hash password before saving
 userSchema.pre('save', async function (next) {

@@ -28,6 +28,10 @@ exports.getUserById = async (req, res) => {
 // Create new user
 exports.createUser = async (req, res) => {
   try {
+    if (req.body.role === 'Member') {
+      return res.status(400).json({ error: 'Member accounts must be created with a WhatsApp setup link.' });
+    }
+
     const user = new User(req.body);
     await user.save();
     
@@ -44,6 +48,15 @@ exports.createUser = async (req, res) => {
 exports.updateUser = async (req, res) => {
   try {
     const { password, ...updateData } = req.body;
+    if (updateData.role === 'Member') {
+      const currentUser = await User.findById(req.params.id).select('role');
+      if (!currentUser) {
+        return res.status(404).json({ error: 'User not found' });
+      }
+      if (currentUser.role !== 'Member') {
+        return res.status(400).json({ error: 'Member accounts must be created with a WhatsApp setup link.' });
+      }
+    }
     
     const user = await User.findByIdAndUpdate(
       req.params.id,

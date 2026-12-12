@@ -1,13 +1,20 @@
 const User = require('../models/User.model');
+const Member = require('../models/Member.model');
 const jwt = require('jsonwebtoken');
+const { getJwtSecret } = require('../config/jwt');
+const { normalizePhone, phonePatternFor } = require('../utils/phone');
 
 // Login
 exports.login = async (req, res) => {
   try {
+    const jwtSecret = getJwtSecret();
     const { username, password } = req.body;
+    if (typeof username !== 'string' || typeof password !== 'string') {
+      return res.status(400).json({ error: 'Username and password are required.' });
+    }
     
     // Find user
-    const user = await User.findOne({ username });
+    const user = await User.findOne({ username: username.trim().toLowerCase() });
     
     if (!user) {
       return res.status(401).json({ error: 'Invalid credentials' });
@@ -17,6 +24,10 @@ exports.login = async (req, res) => {
     if (!user.isActive) {
       return res.status(401).json({ error: 'Account is inactive' });
     }
+
+    if (user.role === 'Member' && user.mustSetPassword) {
+      return res.status(403).json({ error: 'Use the WhatsApp setup link to create your password before signing in.' });
+    }
     
     // Verify password
     const isMatch = await user.comparePassword(password);
@@ -25,14 +36,38 @@ exports.login = async (req, res) => {
       return res.status(401).json({ error: 'Invalid credentials' });
     }
     
+    let memberId;
+    if (user.role === 'Member') {
+      const phoneDigits = normalizePhone(username);
+      if (!phoneDigits) {
+        return res.status(403).json({ error: 'This member account is not linked to a unique active member record.' });
+      }
+
+      const matchingMembers = await Member.find({
+        phone: { $regex: phonePatternFor(phoneDigits) },
+        isDeleted: { $ne: true },
+        isActive: { $ne: false }
+      }).select('_id').limit(2).lean();
+
+      if (matchingMembers.length !== 1) {
+        return res.status(403).json({ error: 'This member account is not linked to a unique active member record.' });
+      }
+      memberId = String(matchingMembers[0]._id);
+    }
+
     // Update last login
     user.lastLogin = new Date();
     await user.save();
     
     // Generate JWT token
     const token = jwt.sign(
-      { id: user._id, username: user.username, role: user.role },
-      process.env.JWT_SECRET || 'your-secret-key',
+      {
+        id: String(user._id),
+        username: user.username,
+        role: user.role,
+        ...(memberId ? { memberId } : {})
+      },
+      jwtSecret,
       { expiresIn: '24h' }
     );
     
@@ -54,9 +89,15 @@ exports.login = async (req, res) => {
 exports.register = async (req, res) => {
   try {
     const { username, email, password, role } = req.body;
+
+    if (role === 'Member') {
+      return res.status(400).json({ error: 'Member accounts must be created with a WhatsApp setup link.' });
+    }
     
     // Check if user already exists
-    const existingUser = await User.findOne({ $or: [{ username }, { email }] });
+    const duplicateFilters = [{ username }];
+    if (typeof email === 'string' && email.trim()) duplicateFilters.push({ email });
+    const existingUser = await User.findOne({ $or: duplicateFilters });
     
     if (existingUser) {
       return res.status(400).json({ error: 'Username or email already exists' });
@@ -67,7 +108,7 @@ exports.register = async (req, res) => {
       username,
       email,
       password,
-      role: role || 'user'
+      role: role || 'Viewer'
     });
     
     await user.save();

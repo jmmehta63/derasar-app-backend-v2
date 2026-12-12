@@ -3,10 +3,13 @@ const router = express.Router();
 const memberController = require('../controllers/member.controller');
 const { validateMember } = require('../validators/member.validator');
 const { cacheResponse, invalidateCache } = require('../middleware/responseCache');
+const { authenticateToken, requireRoles } = require('../middleware/auth.middleware');
 
 const cacheMembers = cacheResponse('members');
 const invalidateMembers = invalidateCache('members');
 const invalidateDashboardSummary = invalidateCache('dashboard-summary');
+
+router.use(authenticateToken, requireRoles('Admin', 'Accountant', 'Viewer'));
 
 // GET all members
 router.get('/', cacheMembers, memberController.getAllMembers);

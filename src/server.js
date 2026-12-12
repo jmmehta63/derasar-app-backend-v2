@@ -29,6 +29,7 @@ const recurringTransactionRoutes = require('./routes/recurring-transaction.route
 const userRoutes = require('./routes/user.routes');
 const settingsRoutes = require('./routes/settings.routes');
 const whatsappRoutes = require('./routes/whatsapp.routes');
+const memberPortalRoutes = require('./routes/member-portal.routes');
 
 // Routes
 app.use('/api/auth', authRoutes);
@@ -38,6 +39,7 @@ app.use('/api/recurring-transactions', recurringTransactionRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/settings', settingsRoutes);
 app.use('/api/whatsapp', whatsappRoutes);
+app.use('/api/member-portal', memberPortalRoutes);
 
 // Health Check
 app.get('/api/health', (req, res) => {
